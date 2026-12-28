@@ -1,0 +1,66 @@
+// One question: its text and picture, then each part with a way to answer it, the worked solution and the two marks.
+const LET='abcdefgh';
+// the box, the choices or the space for one part. Returns {el, auto, check, reveal, got, m}
+function part(p,j,many,o,changed){
+ const e=document.createElement('section');e.className='prt';e.dataset.k=p.k;const nm='x'+Math.random().toString(36).slice(2),auto=!'sl'.includes(p.k),A={el:e,auto,m:p.m,got:null,ok:false};
+ const field=(ph,label,cls='')=>`<input type="text" class="${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${label}"${ph?` placeholder="${ph}"`:''}>`;
+ const keys=k=>`<span class="keys">${k.map(c=>`<button type="button" tabindex="-1" aria-label="Type ${c}">${c}</button>`).join('')}</span>`;
+ let body='';
+ if(p.k==='mc')body=`<div class="opts" role="group" aria-label="Choices">${p.o.map((x,i)=>`<label class="opt"><input type="${p.c.length>1?'checkbox':'radio'}" name="${nm}" value="${i}"><span>${x}</span></label>`).join('')}</div>`;
+ else if(p.k==='n'){const z=p.v.some(v=>v&&(Math.abs(v)<.001||Math.abs(v)>=1e5));body=`<div class="ansr${p.v.length>1?' many':''}">${p.v.map((v,i)=>`<label>${p.b[i]?`<span>${p.b[i]}</span>`:''}${field(p.b[i]?'':p.nu?'Number and unit':'Your answer',p.b[i]?p.b[i].replace(/<[^>]+>/g,''):'Your answer')}${p.u?`<span>${p.u}</span>`:''}</label>`).join('')}${z?keys(['×','^','−']):''}</div>${p.w?'<label class="tick wkd"><input type="checkbox"><span>I have written down my working</span></label>':''}`}
+ else if(p.k==='w')body=`<div class="ansr">${field('Your answer','Your answer','wide')}</div>`;
+ else if(p.k==='q')body=`<div class="ansr">${field('For example a = b × c','Equation','wide')}${keys(['×','÷','²',...new Set(Object.values(p.q.w).join('').match(/[Δθρλ]/g)||[])])}</div>`;
+ else body=`<textarea rows="${Math.min(9,p.m+1)}" aria-label="Your answer" placeholder="Write your answer here or on paper"></textarea>`;
+ e.innerHTML=(many||p.t?`<div class="pq">${many?`<b class="pl">${o.lab||`(${LET[j]})`}</b>`:''}<div class="pt1">${p.t}</div>${many?`<span class="pm">${plural(p.m,'mark')}</span>`:''}</div>`:'')+`<div class="pa1">${body}<p class="say" role="status"></p></div><div class="psol" hidden></div>`;
+ const ins=$$('.pa1 input,.pa1 textarea',e),say=$('.say',e),T=ins.filter(i=>i.type==='text');let focus=T[0];
+ const quiet=()=>{say.textContent='';say.className='say';ins.forEach(i=>i.classList.remove('ok','no'));$$('.opt',e).forEach(l=>l.classList.remove('ok','no'))};
+ ins.filter(i=>!i.closest('.wkd')).forEach(i=>{i.onfocus=()=>focus=i;i.oninput=()=>{quiet();if(p.k==='mc'&&p.c.length>1&&$$(':checked',e).length>p.c.length)i.checked=false}});
+ $$('.keys button',e).forEach(b=>b.onclick=()=>{const i=focus,a=i.selectionStart??i.value.length,c=b.textContent,x=c;i.setRangeText(x,a,i.selectionEnd??a,'end');i.focus();i.dispatchEvent(new Event('input'))});
+ A.blank=()=>p.k==='mc'?!$(':checked',e):(T.length?T:ins).every(i=>!i.value.trim());
+ // marks the part. Gives ok, no, bad or blank
+ A.check=()=>{if(!auto)return'';quiet();if(A.blank()){A.ok=false;return'blank'}let r='no',m='Not correct yet.',each=null,marks=0;const v=T.map(i=>i.value);
+  if(p.k==='mc'){const c=$$('.opt',e).filter(l=>$('input',l).checked);each=c.map(l=>p.c.includes(+$('input',l).value));c.forEach((l,i)=>l.classList.add(each[i]?'ok':'no'));const k=each.filter(Boolean).length;if(k===p.c.length&&c.length===k)r='ok';else if(c.length<p.c.length){r='bad';m=`Choose ${p.c.length}.`;if(!each.includes(false))c.forEach(l=>l.classList.remove('ok'))}else if(k&&p.m>1){marks=k;m=`${k} of ${p.c.length} correct.`}}
+  else if(p.k==='n'){const J=judgeNumbers(p,v);r=J.r;T.forEach((i,k)=>i.classList.add(J.each[k]==='ok'?'ok':'no'));m={bad:T.some(i=>!i.value.trim())?'Fill in every box.':'That could not be read as a number. Type something like 12.5 or 1.2 × 10^−3.',badu:'That unit could not be read. Type something like J, m/s or J/kg °C.',unit:'Check the unit. It does not go with this number.',nou:'The number is right. Add the unit.',ten:'The digits are right, but the size is not. Check your unit conversions and powers of ten.',near:!p.U&&p.v.every(x=>Number.isInteger(x)&&Math.abs(x)<1000)?'Close, but not right. Check your working.':'Very close. Check your rounding.',sign:'Check the plus or minus sign.',sf:`The value is right. Now give it to ${p.g} significant figure${p.g===1?'':'s'}.`}[r]||m;if(p.v.length===p.m)marks=J.each.filter(x=>x==='ok').length;else if((r==='sf'||r==='nou')&&p.m>1)marks=p.m-1}
+  else if(p.k==='w'){r=judgeWord(v[0],p.acc);if(r==='near')m='Nearly. Check the spelling and the ending of the word.'}
+  else{r=Eq.judge(v[0],p.q);if(r==='bad')m='That could not be read as an equation. Type something like a = b × c, with symbols or words.';else if(r==='no')m='Not correct yet. Check which quantities are multiplied and which are divided.'}
+  A.ok=r==='ok';if(!['mc','n'].includes(p.k))T.forEach(i=>i.classList.add(A.ok?'ok':'no'));A.got=A.ok?p.m:r==='bad'||r==='badu'?null:marks;const wk=$('.wkd input',e);if(A.ok&&wk&&!wk.checked){A.got=1;A.bare=1}else A.bare=0;say.className='say '+(A.ok?'ok':'no');say.textContent=A.bare?`The answer is right, but with no working it earns 1 mark of ${p.m}. Write your working down, then tick the box.`:A.ok?'Correct.':m;if(!A.ok&&!o.exam)Motion.wrong(p.k==='mc'?$$('.opt.no',e):T.filter(i=>i.matches('.no')));return A.ok?'ok':r==='bad'||r==='badu'?'bad':'no'};
+ const wb=$('.wkd input',e);if(wb)wb.onchange=()=>{if(A.bare&&wb.checked){A.bare=0;A.got=p.m;say.textContent='Correct.';changed()}};
+ // the solution of this part. Longer answers get a list of marking points to tick
+ A.reveal=on=>{const s=$('.psol',e);s.hidden=!on;if(!on)return;
+  const tick=(h,k)=>`<label class="tick"><input type="checkbox" value="${k}"><span>${h}</span></label>`;
+  if(auto){s.innerHTML=`<p class="an"><b>Answer</b> <span>${p.A}</span></p>${p.s||''}`;const L=$$('.mp',s);
+   if(p.m>1&&L.length===p.m&&!A.ok&&(o.exam||A.got===null)){const h=document.createElement('p');h.className='hint';h.textContent='Tick each step you had right.';$('.why',s).before(h);L.forEach((l,k)=>l.innerHTML=tick(l.innerHTML,k));s.onchange=()=>{A.self=$$('.tick input:checked',s).length;changed()}}
+   else if(p.m===1&&!A.ok&&A.got===null&&!o.exam){const d=document.createElement('div');d.innerHTML=tick('I had this right',0);s.append(d);s.onchange=()=>{A.self=$$('.tick input:checked',s).length;changed()}}}
+  else if(!s.firstChild){const extra=p.pts.length>p.m,avoid=p.no.map(x=>`<p class="avoid"><b>Careful with your wording.</b> ${x}</p>`).join('');
+   s.innerHTML=(p.A?`<h3>Model answer</h3><div class="model">${p.A}</div>`:'')+(p.k==='s'?`<h3>Mark your answer</h3><p class="hint">${extra?`Tick each point you wrote. Any ${p.m} of these earn full marks.`:'Tick each point you wrote. Each one is worth 1 mark.'} The highlighted words are the ones an examiner looks for, so check that yours say the same thing.</p><div class="ticks">${p.pts.map(tick).join('')}</div>${avoid}`
+    :`<h3>Mark your answer</h3><ul class="levels">${p.lv.map(x=>`<li>${x}</li>`).join('')}</ul><details open><summary>Points you could include</summary><ul>${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul></details>${avoid}${o.exam?'':`<div class="award"><span>Your mark</span>${[0,1,2,3,4,5,6].map(k=>`<button type="button" aria-pressed="false">${k}</button>`).join('')}</div>`}`);
+   if(p.k==='s')s.onchange=()=>{A.got=Math.min(p.m,$$('.tick input:checked',s).length);changed()};
+   else $$('.award button',s).forEach((b,k,all)=>b.onclick=()=>{all.forEach(x=>x.setAttribute('aria-pressed',x===b));A.got=k;changed()})}};
+ A.score=()=>A.got??A.self??null;A.ins=ins;return A}
+/* o.link: show a link to the topic. o.turn: a question inside a lesson. o.marked: called when the mark changes */
+function card(q,o={}){
+ const e=document.createElement('article');e.className='q l'+(q.l||1);if(o.id!==false)e.id=q.i;const t=GPH.topics[q.T-1],many=q.p.length>1;let open=false;
+ e.innerHTML=(o.turn?'':`<div class="qh"><span class="tag">${LV[q.l]}</span><span class="gr">${LG[q.l]}</span><span>${q.T===PRAC?GPH.name(q.i):'Question '+q.n}</span>${o.link?`<a href="${GPH.link(q.i)}">${t.name}</a>`:''}${q.r?'<span class="pr">Practical</span>':''}<span class="mk">${plural(q.m,'mark')}</span></div>`)+(q.q?`<div class="qb">${q.q}</div>`:'')+(q.f?`<figure class="fgw">${q.f}</figure>`:'')+'<div class="prts"></div><p class="tot" role="status"></p><div class="act"></div>';
+ const box=$('.prts',e),act=$('.act',e),tot=$('.tot',e),P=q.p.map((p,j)=>part(p,j,many,o,()=>sum(1)));P.forEach(p=>box.append(p.el));const autos=P.filter(p=>p.auto);
+ act.innerHTML=(autos.length?`<button class="btn ck1" type="button">${autos.length>1?'Check answers':'Check'}</button>`:'')+`<button class="btn${autos.length?' alt':''} sb" type="button" aria-expanded="false">Show solution</button>`+(o.turn?'<button class="btn alt mb" type="button" data-m="1" aria-pressed="false">I got it right</button>':'<button class="btn alt mb" type="button" data-m="1" aria-pressed="false">Got it</button><button class="btn alt mb re" type="button" data-m="2" aria-pressed="false">Do again</button>'+(q.y?`<a class="ln how" href="${GPH.page(q.T)}#learn-${q.y}"${o.link?' target="_blank"':''}>Learn this</a>`:''));
+ const paint=()=>{if(o.turn)return;const m=GPH.marks()[q.i];$$('.mb',e).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m))};
+ // adds up the marks. Full marks count as Got it
+ const sum=by=>{const S=P.map(p=>p.score());if(S.every(x=>x===null)){tot.textContent='';return}const k=S.reduce((a,b)=>a+(b||0),0),left=S.filter(x=>x===null).length;tot.textContent=`${k} of ${plural(q.m,'mark')}${left?` so far. ${left===1?'1 part is':left+' parts are'} not marked yet.`:'.'}`;tot.classList.toggle('full',k===q.m);if(by&&k)GPH.did();if(k===q.m)win(by)};
+ const win=()=>{if(o.turn){$('.mb',e).setAttribute('aria-pressed',true);o.marked?.(1);return}if(GPH.marks()[q.i]!==1){GPH.mark(q.i,1);paint();Motion.from($('.mb',e),16,7)}o.marked?.(1)};
+ const solve=on=>{open=on;P.forEach(p=>p.reveal(on));const b=$('.sb',e);b.textContent=on?'Hide solution':'Show solution';b.setAttribute('aria-expanded',on);if(on){Motion.lines($$('.psol>*',e),{gap:40,max:360});sum()}};
+ // in a round, the first press always counts, even if the question already has that mark
+ const mark=v=>{GPH.did();if(o.turn){$('.mb',e).setAttribute('aria-pressed',true);o.marked?.(1);return}const now=GPH.marks()[q.i],to=now===v&&!(o.fresh?.())?0:v;if(to!==now)GPH.mark(q.i,to);paint();if(to===1)Motion.from($('.mb',e),9,5);o.marked?.(to)};
+ const check=()=>{const R=autos.map(p=>p.check()),i=R.indexOf('blank');if(R.every(r=>r==='blank')){tot.textContent=many?'Answer at least one part first.':'Answer the question first.';autos[0].ins[0].focus();return}GPH.did();if(R.includes('no')&&!o.turn)Cheer.miss();if(open)P.forEach(p=>p.reveal(true));sum();const self=P.some(p=>!p.auto&&p.got===null);if(R.every(r=>r==='ok'))Motion.from($('.ck1',e),12,6);
+  if(!open){const k=R.filter(r=>r==='ok').length;if(i>=0)tot.textContent+=` Part (${LET[P.indexOf(autos[i])]}) is empty.`;else if(k===R.length&&self)tot.textContent+=' Show the solution to mark the written part.'}};
+ if(autos.length)$('.ck1',e).onclick=check;e.addEventListener('keydown',x=>{if(x.key==='Enter'&&x.target.matches('input[type=text]')&&autos.length){x.preventDefault();check()}});
+ $('.sb',e).onclick=()=>solve(!open);$$('.mb',e).forEach(b=>b.onclick=()=>mark(+b.dataset.m));paint();
+ e.api={solve,mark,paint,check,P};return e}
+// A set of questions shown one at a time, with a bar at the bottom. Left and right arrow keys move.
+function runner(box,ids,o={}){let at=0,cards={};
+ box.innerHTML='<div class="stage"></div><div class="dock"><button class="btn alt pv">Back</button><span class="pos"></span><span class="strip"></span><button class="btn nx">Next</button></div>';
+ const st=$('.stage',box),pv=$('.pv',box),nx=$('.nx',box),strip=$('.strip',box);
+ const bars=()=>{const m=GPH.marks();strip.innerHTML=ids.length<=60?ids.map((i,k)=>`<i class="${(o.res?o.res[i]:m[i])?'m'+(o.res?o.res[i]:m[i]):''}${k===at?' at':''}"></i>`).join(''):'';$('.pos',box).textContent=`${at+1} of ${ids.length}`};
+ const show=(k,first,still)=>{const was=at,had=st.firstChild;at=Math.max(0,Math.min(ids.length-1,k));const id=ids[at],c=cards[id]??=card(GPH.q(id),{link:o.link,fresh:()=>!!o.res&&!o.res[id],marked:v=>{if(o.res){if(v)o.res[id]=v;else delete o.res[id]}o.changed?.();bars()}});c.api.paint();const fresh=!c.shown;c.shown=1;st.replaceChildren(c);if(!still){if(had&&at!==was)Motion.slide(c,at>was?26:-26);if(fresh)Motion.draw(c,60)}pv.disabled=!at;nx.textContent=at===ids.length-1?(o.last||'Finish'):'Next';bars();o.moved?.(id,at);if(!first)scrollTo({top:Math.min(scrollY,box.getBoundingClientRect().top+scrollY-70),behavior:'instant'})};
+ pv.onclick=()=>show(at-1);nx.onclick=()=>at===ids.length-1?o.end?.():show(at+1);
+ const key=e=>{if(!box.isConnected||box.hidden||e.target.matches?.('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='ArrowRight'&&at<ids.length-1)show(at+1,0,1);else if(e.key==='ArrowLeft'&&at)show(at-1,0,1)};
+ if(box.k)removeEventListener('keydown',box.k);box.k=key;addEventListener('keydown',key);return{show,bars,get at(){return at}}}

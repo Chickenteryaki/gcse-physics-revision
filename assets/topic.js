@@ -1,0 +1,28 @@
+document.addEventListener('DOMContentLoaded',()=>{
+ const n=+document.body.dataset.t,D=GPH.data[n],qs=D.q,ids=qs.map(q=>q.i),views={grid:$('.v-grid'),one:$('.v-one'),list:$('.v-list'),guide:$('.v-guide'),learn:$('.v-learn'),cards:$('.v-cards')},tabs=$$('.tabs button');
+ // ---- a square for every question
+ const rows=$('.rows');const P8=GPH.topics[n-1].r,R=P8?P8.map((_,k)=>GPH.ofP(k+1)):[1,2,3,4].map(l=>GPH.ids(n,l)),kind=c=>P8?'c l'+GPH.info(c.hash.slice(1)).l:'c';
+ rows.innerHTML=R.map((L,k)=>`<div class="lr l${P8?0:k+1}"><div><b>${P8?`${k+1}. ${P8[k]}`:LV[k+1]}</b>${P8?'':`<span class="gr">${LG[k+1]}</span>`}<em></em></div><div class="cells">${L.map((i,j)=>`<a class="c" href="#${i}">${j+1}</a>`).join('')}</div></div>`).join('');
+ const cells=$$('.c',rows);let run=null,built=false,tut=null,deck=null;const les=GPH.les[n]||[];
+ let first=true;function paint(){const m=GPH.marks();cells.forEach(c=>{const v=m[c.hash.slice(1)];if(!first&&v===1&&!c.matches('.m1')&&c.offsetParent)Motion.go(c,[{transform:'scale(.9)'},{transform:'scale(1.22)',offset:.4},{transform:'none'}],{duration:520,delay:160});c.className=kind(c)+(v?' m'+v:'');c.setAttribute('aria-label',`${P8?GPH.name(c.hash.slice(1))+', '+LV[GPH.info(c.hash.slice(1)).l].toLowerCase():'Question '+c.textContent}${v===1?', got it':v===2?', do again':''}`)});$$('.lr',rows).forEach((r,l)=>{const k=R[l].filter(i=>m[i]===1).length,all=R[l].length;$('em',r).textContent=k===all?`All ${all} done`:`${k} of ${all} done`;if(!first&&k===all&&!r.matches('.full')&&r.offsetParent)$$('.c',r).forEach((c,i)=>Motion.go(c,[{transform:'none'},{transform:'translateY(-14px) rotate(-6deg) scale(1.12)',offset:.4},{transform:'none'}],{duration:620,delay:250+i*22}));if(r.offsetParent||first)r.classList.toggle('full',k===all)});
+  Motion.count($('.tdone'),ids.filter(i=>m[i]===1).length,k=>`${k} of ${ids.length} done`,600);const next=ids.find(i=>m[i]!==1),b=$('.start');b.hidden=!next;if(next){b.href='#'+next;b.textContent=ids.some(i=>m[i])?`Continue with ${P8?GPH.name(next).toLowerCase():LV[GPH.info(next).l].toLowerCase()+' question '+GPH.info(next).no}`:'Start question 1'}if(built)$$('.v-list .q').forEach(e=>e.api.paint());
+  const z=Object.keys(GPH.learnt()).filter(i=>i.startsWith(`l${n}.`)).length,lb=$('.learnb');lb.hidden=!les.length;lb.textContent=P8?(!z?'Start with the method guides':z<les.length?`Method guides: ${z} of ${les.length} done`:'Look at the method guides again'):!z?'New to this? Start the tutorial':z<les.length?`Tutorial: ${z} of ${les.length} lessons done`:'Tutorial finished: look again'}
+ function view(v){for(const k in views)views[k].hidden=k!==v;press(tabs.find(b=>b.dataset.v===(v==='one'?'grid':v)),tabs);$('.head').hidden=v==='one'||v==='learn'||v==='cards';$('.tabs').hidden=v==='one';document.body.classList.toggle('study',v==='learn');Sky.show(v==='grid');if(v==='list'&&!built)build();if(v==='grid')paint();if(!first&&v==='guide')Motion.lines($$('.v-guide section,.facts .fact'),{gap:35})}
+ // ---- the whole list, with filters
+ let lev=0,show='all';const list=$('.items');
+ function build(){built=true;list.append(...qs.map(q=>card(q,{id:false})));filter()}
+ function filter(){const m=GPH.marks();let k=0;$$('.q',list).forEach((e,i)=>{const q=qs[i],ok=(!lev||q.l===lev)&&(show==='all'||(show==='todo'&&m[q.i]!==1)||(show==='redo'&&m[q.i]===2)||(show==='pr'&&q.r));e.hidden=!ok;k+=ok});$('.none').hidden=k>0}
+ const L=$$('.fl button'),S=$$('.fs button');L.forEach(b=>b.onclick=()=>{lev=+b.dataset.l;press(b,L);filter()});S.forEach(b=>b.onclick=()=>{show=b.dataset.s;press(b,S);filter()});
+ // ---- where the address points: a question, #list, #guide or nothing
+ function go(){const h=decodeURIComponent(location.hash.slice(1));if(ids.includes(h)){view('one');run??=runner($('.stagebox'),ids,{last:'Back to topic',end:()=>location.hash='',moved:id=>{GPH.set('last',id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);document.title=`${GPH.name(id)} | ${GPH.topics[n-1].name}`}});run.show(ids.indexOf(h));scrollTo(0,0)}
+  else if(/^learn(-\d+)?$/.test(h)&&les.length){view('learn');tut??=tutorial(views.learn,n);const k=h==='learn'?tut.first():h.slice(6)-1;tut.show(k);document.title=`${n===PRAC?'Guide':'Lesson'} ${tut.at+1} | ${GPH.topics[n-1].name}`;scrollTo(0,0);
+   // on a phone the list of lessons is above the lesson, so go past it
+   if(h!=='learn'&&innerWidth<=900)$('.les',views.learn).scrollIntoView()}
+  else if(h==='cards'&&GPH.decks[n]?.length){view('cards');deck??=flash(views.cards,n);deck.open();document.title=`Flashcards | ${GPH.topics[n-1].name}`;scrollTo(0,0)}
+  else{document.title=GPH.topics[n-1].name+' | GCSE Physics';view(h==='list'||h==='guide'?h:'grid')}}
+ tabs.forEach(b=>b.onclick=()=>{const v=b.dataset.v;history.pushState(null,'',v==='grid'?location.pathname:'#'+v);go();});
+ addEventListener('hashchange',go);addEventListener('popstate',go);addEventListener('storage',()=>{paint();run?.bars();tut?.bars();deck?.bars()});addEventListener('pageshow',e=>{if(e.persisted)paint()});$('.allq').onclick=e=>{e.preventDefault();history.pushState(null,'',location.pathname);go()};paint();go();
+ // a topic that was just picked opens with its drawing on the whole screen
+ let wait=0,pick='';try{pick=sessionStorage.getItem('gph.pick');sessionStorage.removeItem('gph.pick')}catch(e){}
+ if(!views.grid.hidden&&!CALM){let B=[];if(+pick===n)wait=Motion.unfold($('.th'),$('.tart'),$$('.th .back,.th h1,.th .lead'),()=>B.forEach(a=>a?.finish()));B=cells.map((c,i)=>Motion.go(c,[{opacity:0,transform:'scale(.9) translateY(8px)'},{opacity:1,transform:'none'}],{duration:380,delay:wait+(i%20)*13+(i/20|0)*45,fill:'backwards'}))}first=false;document.documentElement.classList.remove('pre');
+});
