@@ -34,6 +34,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  // ---- arriving on the page
  const h1=$('.hero h1');let been=true;try{been=sessionStorage.getItem('gph.been');sessionStorage.setItem('gph.been','1')}catch(e){}
  Sky.hero($('.ball'),{intro:!been});Sky.show(true);
- if(!been&&!CALM){const w=h1.textContent;h1.setAttribute('aria-label',w);h1.innerHTML=[...w].map(c=>c===' '?' ':`<span aria-hidden="true">${c}</span>`).join('');$$('span',h1).forEach((e,i)=>Motion.go(e,[{opacity:0,transform:'translateY(.55em) rotate(8deg)'},{opacity:1,transform:'none'}],{duration:760,delay:i*42,fill:'backwards'}));Motion.lines($$('.hero .lead,.hero .btns>*'),{wait:330,gap:70,t:560,y:16})}
- Motion.reveal([[$('.parts'),$$('.part')],[$('.prog'),$$('.lb,.exam')],...$$('.grp').map(g=>[g,$$('.card',g)])]);Motion.tilt($$('.card[data-n],.part'));
+ document.documentElement.classList.remove('first','load');if(!been&&!CALM){const w=h1.textContent;h1.setAttribute('aria-label',w);h1.innerHTML=[...w].map(c=>c===' '?' ':`<span aria-hidden="true">${c}</span>`).join('');$$('span',h1).forEach((e,i)=>Motion.go(e,[{opacity:0,transform:'translateY(.55em) rotate(8deg)'},{opacity:1,transform:'none'}],{duration:760,delay:i*42,fill:'backwards'}));Motion.lines($$('.hero .lead,.hero .btns>*'),{wait:330,gap:70,t:560,y:16})}
+ Motion.reveal([[$('.parts'),$$('.part')],[$('.prog'),$$('.lb,.streak,.exam')],...$$('.grp').map(g=>[g,$$('.card',g)])]);Motion.tilt($$('.card[data-n],.part'));
 });

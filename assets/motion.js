@@ -2,16 +2,16 @@
 const Motion=(()=>{
  const OUT='cubic-bezier(.23,1,.32,1)',IN='cubic-bezier(.77,0,.175,1)',css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
  const go=(e,k,o)=>CALM||!e?.animate?null:e.animate(k,{easing:OUT,...o});
- // ---- a burst of shapes and physics symbols
+ // ---- a burst of ribbons, dots and shapes
  let cv=null,cx=null,bits=[],raf=0,last=0;
  function tick(t){const d=Math.min((t-last)/16.7,3);last=t;cx.clearRect(0,0,innerWidth,innerHeight);
   bits=bits.filter(b=>(b.age+=d)<b.life);
   for(const b of bits){if(b.age<0)continue;b.vx*=.965**d;b.vy=b.vy*.965**d+.2*d;b.x+=b.vx*d;b.y+=b.vy*d;b.a+=b.w*d;b.f+=b.vf*d;cx.save();cx.globalAlpha=Math.min(1,(b.life-b.age)/18);cx.translate(b.x,b.y);cx.rotate(b.a);cx.fillStyle=cx.strokeStyle=b.c;
-   {cx.scale(1,Math.cos(b.f));cx.beginPath();for(let i=0;i<b.n;i++){const a=i/b.n*2*Math.PI;cx.lineTo(Math.cos(a)*b.r,Math.sin(a)*b.r)}cx.closePath();if(b.o){cx.lineWidth=2.2;cx.stroke()}else cx.fill()}cx.restore()}
+   {const z=Math.cos(b.f);cx.beginPath();if(b.n<0){cx.moveTo(-b.r*1.7,b.r*.9*z);cx.bezierCurveTo(-b.r*.5,-b.r*1.5*z,b.r*.5,b.r*1.5*z,b.r*1.7,-b.r*.9*z);cx.lineWidth=b.r*.62;cx.lineCap='round';cx.stroke();cx.restore();continue}cx.scale(1,z);if(b.n===0)cx.arc(0,0,b.r*.72,0,7);else for(let i=0;i<b.n;i++){const a=i/b.n*2*Math.PI;cx.lineTo(Math.cos(a)*b.r,Math.sin(a)*b.r)}cx.closePath();if(b.o){cx.lineWidth=2.2;cx.stroke()}else cx.fill()}cx.restore()}
   if(bits.length)raf=requestAnimationFrame(tick);else{cv.remove();cv=null;raf=0}}
  function burst(x,y,n=16,power=7,spread=Math.PI*1.1){if(CALM)return;if(!cv){cv=document.createElement('canvas');cv.className='burst';cv.setAttribute('aria-hidden','true');document.body.append(cv);const r=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*r;cv.height=innerHeight*r;cx=cv.getContext('2d');cx.scale(r,r)}
   const C=['--e','--m','--h','--v','--acc'].map(css);
-  for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*spread,p=power*(.45+Math.random()*.75);bits.push({x,y,vx:Math.cos(a)*p,vy:Math.sin(a)*p,a:Math.random()*6,w:(Math.random()-.5)*.22,f:Math.random()*6,vf:.05+Math.random()*.12,r:5+Math.random()*5,n:3+(Math.random()*4|0),o:Math.random()<.35,c:C[i%5],age:0,life:55+Math.random()*30})}
+  for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*spread,p=power*(.45+Math.random()*.75);bits.push({x,y,vx:Math.cos(a)*p,vy:Math.sin(a)*p,a:Math.random()*6,w:(Math.random()-.5)*.22,f:Math.random()*6,vf:.05+Math.random()*.12,r:5+Math.random()*5,n:i%4===0?-1:i%4===1?0:3+(Math.random()*4|0),o:Math.random()<.35,c:C[i%5],age:0,life:62+Math.random()*44})}
   if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
  const from=(e,n,p)=>{const b=e.getBoundingClientRect();if(b.width&&b.bottom>0&&b.top<innerHeight)burst(b.x+b.width/2,b.y+b.height/2,n,p)};
  // finishing a level, a topic or a good paper
@@ -29,6 +29,10 @@ const Motion=(()=>{
   const end=e=>{if(!v.isConnected)return;if(e)skip();A.forEach(a=>a.cancel());v.remove();document.body.classList.remove('opening');removeEventListener('click',end);removeEventListener('keydown',end)};addEventListener('click',end);addEventListener('keydown',end);setTimeout(end,T+320);return T*.7}
  // the page of a picked topic is covered with its colour from the first moment, before its questions have loaded
  try{const p=location.pathname.match(/t(\d\d)(\.html)?$/);if(p&&!CALM&&!location.hash&&+sessionStorage.getItem('gph.pick')===+p[1]){const h=document.documentElement;h.classList.add('pre');setTimeout(()=>h.classList.remove('pre'),5e3);addEventListener('pagereveal',e=>e.viewTransition?.skipTransition())}}catch(e){}
+ // the first visit: the words of the home page wait for their opening instead of showing, vanishing and coming back
+ try{if(!CALM&&/(\/|index(\.html)?)$/.test(location.pathname)&&!sessionStorage.getItem('gph.been')){const h=document.documentElement;h.classList.add('first');setTimeout(()=>h.classList.remove('first'),2500)}}catch(e){}
+ // the panel under the welcome waits for its own opening, so it is never seen twice
+ if(!CALM&&/(^|\/)(index(\.html)?)?$/.test(location.pathname)){const h=document.documentElement;h.classList.add('load');setTimeout(()=>h.classList.remove('load'),2500)}
  // ---- answers
  const right=(ins,b)=>{ins.forEach((e,i)=>go(e,[{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:320,delay:i*50}));from(b,16,7)};
  const wrong=es=>es.forEach(e=>go(e,[0,-7,6,-4,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:340,easing:'ease-out'}));
