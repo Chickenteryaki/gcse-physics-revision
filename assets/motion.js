@@ -32,7 +32,7 @@ const Motion=(()=>{
  // the first visit: the words of the home page wait for their opening instead of showing, vanishing and coming back
  try{if(!CALM&&/(\/|index(\.html)?)$/.test(location.pathname)&&!sessionStorage.getItem('gph.been')){const h=document.documentElement;h.classList.add('first');setTimeout(()=>h.classList.remove('first'),2500)}}catch(e){}
  // the panel under the welcome waits for its own opening, so it is never seen twice
- if(!CALM&&/(^|\/)(index(\.html)?)?$/.test(location.pathname)){const h=document.documentElement;h.classList.add('load');setTimeout(()=>h.classList.remove('load'),2500)}
+ if(!CALM&&/(^|\/)(index(\.html)?)?$/.test(location.pathname)){const h=document.documentElement;h.classList.add('unveil');setTimeout(()=>h.classList.remove('unveil'),2500)}
  // ---- answers
  const right=(ins,b)=>{ins.forEach((e,i)=>go(e,[{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:320,delay:i*50}));from(b,16,7)};
  const wrong=es=>es.forEach(e=>go(e,[0,-7,6,-4,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:340,easing:'ease-out'}));

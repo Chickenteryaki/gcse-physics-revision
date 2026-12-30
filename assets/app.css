@@ -222,7 +222,7 @@ main{overflow-x:clip}.les{scroll-margin-top:5rem}
 @media print{.eqs{display:block;padding:0 0 1rem}.eqp{display:none}.eqb{background:none!important;border:0!important;border-bottom:1px solid #bbb!important;border-radius:0;color:#000;padding:.45rem 0;break-inside:avoid;width:100%}.facts2{grid-template-columns:1fr 1fr}.wkd{display:none}}
 @media print{canvas{object-fit:contain}.qb,.qh{break-inside:avoid}.prts,.q,.qlist{display:block}.prts>*+*{margin-top:1.4rem}}
 /* the first visit: the words wait for their opening */
-.load .prog{opacity:0}
+.unveil .prog{opacity:0}
 .first .hero h1,.first .hero .lead,.first .hero .btns{opacity:0}
 /* four cards fill their row, so that no card is left alone */
 @media(min-width:1180px){.cards:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
